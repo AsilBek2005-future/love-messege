@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Classified | Secure Love Protocol</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            background-color: #000; color: #0f0;
+            font-family: 'Courier New', Courier, monospace;
+            overflow: hidden;
+        }
+
+        #matrix-canvas { 
+            position: fixed; top: 0; left: 0; 
+            width: 100%; height: 100%; 
+            z-index: 1; opacity: 0.25; 
+        }
+
+        .leaf {
+            position: absolute; color: #4CAF50; font-size: 20px;
+            z-index: 2; pointer-events: none; animation: fall linear infinite;
+        }
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+        .overlay {
+            position: relative; z-index: 10; display: flex;
+            justify-content: center; align-items: center;
+            height: 100vh; flex-direction: column; padding: 20px; text-align: center;
+        }
+
+        .box {
+            background: rgba(0, 10, 0, 0.95); padding: 25px;
+            border: 1px solid #0f0; box-shadow: 0 0 30px rgba(0, 255, 0, 0.3); 
+            width: 100%; max-width: 400px; border-radius: 12px;
+        }
+
+        input {
+            background: transparent; border: 1px solid #0f0; color: #0f0;
+            padding: 12px; margin: 15px 0; width: 85%; text-align: center;
+            font-size: 1rem; outline: none; border-radius: 5px;
+        }
+
+        button {
+            background: #0f0; color: #000; border: none;
+            padding: 12px 25px; font-weight: bold; cursor: pointer; width: 100%;
+            text-transform: uppercase; transition: 0.3s;
+        }
+
+        button:active { background: #fff; transform: scale(0.98); }
+
+        #quiz-section, #final-section, #results-section { display: none; }
+
+        .heart-rain {
+            position: absolute; color: red; font-size: 25px;
+            z-index: 5; animation: fall-heart linear forwards;
+        }
+        @keyframes fall-heart {
+            0% { transform: translateY(-10vh); opacity: 1; }
+            100% { transform: translateY(110vh); opacity: 0; }
+        }
+
+        .pet-name { color: #fff; text-shadow: 0 0 10px #0f0; font-weight: bold; }
+        
+        #terminal-output { 
+            text-align: left; font-size: 0.85rem; margin-bottom: 15px;
+            min-height: 60px; color: #fff; border-left: 3px solid #0f0; padding-left: 10px;
+        }
+
+        .uptime-container {
+            font-size: 0.75rem; color: #4CAF50; margin-top: 20px;
+            background: rgba(0, 255, 0, 0.05); padding: 10px; border-radius: 5px;
+            border: 1px dashed #0f0;
+        }
+
+        .heart-big {
+            font-size: 60px; text-shadow: 0 0 30px red; animation: pulse 0.8s infinite;
+            margin: 10px 0;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        #final-message-box {
+            text-align: left; font-size: 0.9rem; line-height: 1.5; color: #fff;
+            margin: 15px 0; min-height: 100px; border-top: 1px solid #222; padding-top: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="matrix-canvas"></canvas>
+
+    <audio id="bg-music" loop>
+        <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-2.mp3" type="audio/mpeg">
+        </audio>
+
+    <div class="overlay">
+        <div class="box" id="login-box">
+            <h3 style="letter-spacing: 3px;">SYSTEM ACCESS</h3>
+            <p style="font-size: 0.6rem; color: #888;">STATUS: ENCRYPTED PORTAL</p>
+            <input type="password" id="pass" placeholder="Maxfiy kalitni kiriting...">
+            <button onclick="unlock()">DECRYPT</button>
+        </div>
+
+        <div class="box" id="quiz-section">
+            <div id="terminal-output"></div>
+            <p id="question-text" style="color: #0f0; font-weight: bold;"></p>
+            <input type="text" id="answer-input" placeholder="Javobingiz...">
+            <button onclick="checkAnswer()">SUBMIT RESPONSE</button>
+        </div>
+
+        <div class="box" id="final-section">
+            <div class="heart-big">❤️</div>
+            <div id="final-message-box"></div>
+            
+            <div class="uptime-container">
+                <p style="margin: 0 0 5px 0; font-size: 0.65rem;">SYSTEM UPTIME (SINCE 04.09.2023):</p>
+                <div id="uptime-display" style="font-weight: bold;">Hisoblanmoqda...</div>
+            </div>
+
+            <button onclick="showAnalysis()" style="margin-top: 20px; font-size: 0.7rem;">NATIJALAR TAHLILI</button>
+        </div>
+
+        <div class="box" id="results-section">
+            <h3>AUDIT LOG ANALYSIS</h3>
+            <div id="analysis-content" style="text-align: left; font-size: 0.75rem; color: #0f0; max-height: 200px; overflow-y: auto; background: #001100; padding: 10px;"></div>
+            <button onclick="location.reload()" style="margin-top: 15px;">REBOOT SYSTEM</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('matrix-canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+
+        // Ensure canvas resizes with window
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            drops = Array.from({ length: Math.floor(canvas.width / 16) }).fill(1); // Reset drops for new width
+        });
+
+
+        const alphabet = "BAHOR-04-09-LOVE-SECURITY-2023";
+        let drops = Array.from({ length: Math.floor(canvas.width / 16) }).fill(1);
+
+        function drawMatrix() {
+            ctx.fillStyle = "rgba(0, 0, 0, 0.05)";
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = "#0f0"; ctx.font = "16px monospace";
+            drops.forEach((y, i) => {
+                const text = alphabet.charAt(Math.floor(Math.random() * alphabet.length));
+                ctx.fillText(text, i * 16, y * 16);
+                if (y * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
+                drops[i]++;
+            });
+        }
+        setInterval(drawMatrix, 35);
+
+        setInterval(() => {
+            const leaf = document.createElement('div');
+            leaf.classList.add('leaf'); leaf.innerHTML = '🍃';
+            leaf.style.left = Math.random() * 100 + 'vw';
+            leaf.style.animationDuration = '4s';
+            document.body.appendChild(leaf);
+            setTimeout(() => leaf.remove(), 4000);
+        }, 600);
+
+        function updateUptime() {
+            const start = new Date("2023-09-04T00:00:00");
+            const now = new Date();
+            const diff = now - start;
+            const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+            const mins = Math.floor((diff / (1000 * 60)) % 60);
+            const secs = Math.floor((diff / 1000) % 60);
+            document.getElementById('uptime-display').innerText = `${days}d ${hours}h ${mins}m ${secs}s`;
+        }
+
+        let currentStep = 0;
+        const petNames = ["MALIKAM", "GULIM", "MEHRIBONIM", "BAHORIM"];
+        let logData = [];
+        const questions = [
+            { q: "Men kimni har korganda bir kulib qoyardim?", a: "bahor" },
+            { q: "Kim kulganda hammadan chiroyli bolib ketadi?", a: "bahor" },
+            { q: "Bizni eng yaxshi xotiramizni 10 ta so'z bilan ta'rifla:", a: "any" },
+            { q: "Meni yaxshi ko'rasizmi?", a: "ha" }
+        ];
+
+        function unlock() {
+            if (document.getElementById('pass').value.toLowerCase() === "bahorim") {
+                document.getElementById('login-box').style.display = 'none';
+                document.getElementById('quiz-section').style.display = 'block';
+                document.getElementById('terminal-output').innerText = "> Decryption Success...\n> Opening Private Channel...";
+                document.getElementById('bg-music').play(); // Musiqani shu yerda ishga tushirish
+                updateQuestion();
+            } else { alert("ACCESS DENIED!"); }
+        }
+
+        function updateQuestion() {
+            let petName = petNames[currentStep % petNames.length];
+            document.getElementById('question-text').innerHTML = `<span class="pet-name">${petName}</span>, ${questions[currentStep].q}`;
+            document.getElementById('answer-input').value = "";
+        }
+
+        function checkAnswer() {
+            let input = document.getElementById('answer-input').value.trim().toLowerCase();
+            let currentQ = questions[currentStep];
+            let isCorrect = false;
+
+            if (currentStep <= 1) {
+                if (input === "bahor") isCorrect = true;
+            } else if (currentStep === 2) {
+                if (input.length > 0) isCorrect = true; // Any input for 10 words
+            } else if (currentStep === 3) {
+                if (input === "ha") { isCorrect = true; alert("Aqlligim meni! ❤️"); }
+                else if (input === "yo'q" || input === "yoq") { alert("Qayta urining yalmog'iz! 🧙‍♀️"); return; }
+            }
+
+            if (isCorrect) {
+                logData.push({q: currentQ.q, a: input});
+                currentStep++;
+                if (currentStep < questions.length) updateQuestion();
+                else showFinal();
+            } else { alert("Xato javob!"); }
+        }
+
+        function showFinal() {
+            document.getElementById('quiz-section').style.display = 'none';
+            document.getElementById('final-section').style.display = 'block';
+            setInterval(updateUptime, 1000);
+            typeFinalMessage();
+            for(let i=0; i<40; i++) setTimeout(createHeart, i * 150);
+        }
+
+        function typeFinalMessage() {
+            const msg = "Bahor, men sizni hammadan ko'p yaxshi ko'raman, hammadan qizg'onaman. Bilaman, ko'p xafa qildim, lekin bir kun kelib sizni baxtli qilaman in sha Alloh. Yo'limiz oxiri Jannat bo'lsun. OMIN.";
+            const container = document.getElementById('final-message-box');
+            let i = 0;
+            function type() {
+                if (i < msg.length) {
+                    container.innerHTML += msg.charAt(i);
+                    i++;
+                    setTimeout(type, 50);
+                }
+            }
+            type();
+        }
+
+        function createHeart() {
+            const heart = document.createElement('div');
+            heart.classList.add('heart-rain'); heart.innerHTML = '❤️';
+            heart.style.left = Math.random() * 100 + 'vw';
+            heart.style.top = '-5vh';
+            heart.style.animationDuration = (Math.random() * 2 + 2) + 's';
+            document.body.appendChild(heart);
+            setTimeout(() => heart.remove(), 4000);
+        }
+
+        function showAnalysis() {
+            document.getElementById('final-section').style.display = 'none';
+            document.getElementById('results-section').style.display = 'block';
+            document.getElementById('analysis-content').innerHTML = logData.map((item, index) => 
+                `<p style='border-bottom:1px solid #111; padding-bottom:5px;'>[LOG #${index+1}] SAVOL: ${item.q.substring(0,25)}... <br> > JAVOB: <span style="color:#fff">${item.a}</span></p>`
+            ).join('');
+        }
+    </script>
+</body>
+</html>
